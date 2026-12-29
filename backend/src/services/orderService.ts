@@ -1,4 +1,4 @@
-import { Order } from '../models/Order.js';
+import { Order, ORDER_STATUSES } from '../models/Order.js';
 import { Product } from '../models/Product.js';
 import { User } from '../models/User.js';
 import { payment, type PaymentMethod } from '../integrations/payment/index.js';
@@ -107,11 +107,13 @@ export async function setOrderStatus(id: string, status: string) {
       await User.updateOne({ _id: before.user }, [{ $set: { points: { $max: [0, { $subtract: ['$points', points] }] } } }], { updatePipeline: true });
     }
   } else {
-    const o = await Order.findOneAndUpdate({ _id: id, status: { $ne: 'cancelled' } }, { status }, { new: true });
+    // An order only moves forward: pending, processing, shipping, delivered.
+    const reachable = ORDER_STATUSES.slice(0, ORDER_STATUSES.findIndex((s) => s === status) + 1);
+    const o = await Order.findOneAndUpdate({ _id: id, status: { $in: reachable } }, { status }, { new: true });
     if (o) return o;
   }
   const current = await Order.findById(id);
   if (!current) throw new HttpError(404, 'Không tìm thấy đơn hàng');
-  if (current.status !== status) throw new HttpError(409, 'Đơn đã hủy và đã hoàn tồn kho, không thể mở lại');
-  return current;
+  if (current.status === status) return current;
+  throw new HttpError(409, current.status === 'cancelled' ? 'Đơn đã hủy và đã hoàn tồn kho, không thể mở lại' : 'Không thể chuyển đơn về trạng thái trước đó');
 }

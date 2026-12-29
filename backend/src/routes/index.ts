@@ -95,7 +95,7 @@ router.post('/ai/recognize', validate(v.recognizeSchema), community.recognize);
 // admin
 router.get('/admin/stats', ...staffOrAdmin, community.stats);
 router.get('/admin/users', ...staffOrAdmin, community.listUsers);
-router.patch('/admin/users/:id/role', ...admin, community.setUserRole);
+router.patch('/admin/users/:id/role', ...admin, validate(v.userRoleSchema), community.setUserRole);
 
 // dashboard (role-aware: admin/staff see system-wide data, customers see their own)
 router.get('/dashboard/overview', authenticate, dashboard.overview);

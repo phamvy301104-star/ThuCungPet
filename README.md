@@ -24,7 +24,7 @@ npm run dev
 
 Tài khoản demo: `user@dichvupet.vn / User@123` · `admin@dichvupet.vn / Admin@123`
 
-Kiểm tra: `npm run typecheck` (cả hai), `npm run build` (cả hai). Kiểm thử đặt hàng/đặt lịch đồng thời: `npm test` trong `backend` (cần MongoDB, dùng database tạm riêng).
+Kiểm tra: `npm run typecheck` (cả hai), `npm run build` (cả hai). Kiểm thử: `npm test` trong `backend` chạy unit test, kiểm thử API và kiểm thử đồng thời (cần MongoDB, dùng database tạm riêng, không gọi dịch vụ AI).
 
 **Triển khai thật (VPS + Caddy + pm2 + MongoDB Atlas):** xem [deploy/README.md](deploy/README.md).
 

@@ -51,7 +51,9 @@ export async function getPet(id: string) {
 
 export async function createPet(user: { id: string; name: string; role: Role }, data: Record<string, unknown>) {
   const approval = user.role === 'admin' ? 'approved' : 'pending';
-  return PetListing.create({ ...data, seller: user.id, sellerName: user.name, sellerType: 'personal', approval });
+  // The verified and featured badges are the shop's to give.
+  const badges = user.role === 'admin' ? {} : { verified: false, featured: false };
+  return PetListing.create({ ...data, ...badges, seller: user.id, sellerName: user.name, sellerType: 'personal', approval });
 }
 
 export const listMine = (userId: string) => PetListing.find({ seller: userId }).sort({ createdAt: -1 });

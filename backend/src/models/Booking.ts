@@ -2,6 +2,9 @@ import { Schema, model } from 'mongoose';
 
 export const BOOKING_STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'] as const;
 
+/** Start times the shop offers; keep in step with `timeSlots` in frontend/src/lib/constants.ts. */
+export const TIME_SLOTS = ['09:00', '10:30', '13:00', '15:00', '16:30'] as const;
+
 /** How many bookings of one service can share a time slot. */
 export const SLOT_CAPACITY = 2;
 

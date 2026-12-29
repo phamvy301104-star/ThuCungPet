@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { TIME_SLOTS } from '../models/Booking.js';
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, 'Tên tối thiểu 2 ký tự'),
@@ -42,7 +43,7 @@ export const bookingSchema = z.object({
   petType: z.enum(['dog', 'cat', 'other']),
   petName: z.string().trim().optional(),
   date: z.string().min(8),
-  timeSlot: z.string().regex(/^\d{2}:\d{2}$/, 'Khung giờ không hợp lệ'),
+  timeSlot: z.enum(TIME_SLOTS, 'Khung giờ không hợp lệ'),
   note: z.string().max(500).optional(),
 });
 
@@ -113,6 +114,8 @@ export const voteSchema = z.object({ option: z.number().int().min(0).max(5) });
 export const postStatusSchema = z.object({ status: z.enum(['pending', 'approved', 'rejected']) });
 
 export const approvalSchema = z.object({ approval: z.enum(['pending', 'approved', 'rejected']) });
+
+export const userRoleSchema = z.object({ role: z.enum(['user', 'staff', 'admin'], 'Vai trò không hợp lệ') });
 
 export const contactSchema = z.object({
   name: z.string().trim().min(2, 'Nhập họ tên'),

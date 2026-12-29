@@ -26,8 +26,7 @@ export async function createPost(userId: string, role: Role, data: Record<string
 }
 
 export async function votePoll(id: string, userId: string, option: number) {
-  const post = await findPost(id);
-  if (post.status !== 'approved') throw new HttpError(400, 'Bài viết chưa được duyệt');
+  const post = await findLivePost(id);
   const options = post.poll?.options;
   if (!options?.length || !options[option]) throw new HttpError(400, 'Lựa chọn không hợp lệ');
   const already = options[option].votes.some((v) => String(v) === userId);
@@ -57,15 +56,22 @@ async function findPost(id: string) {
   return p;
 }
 
+/** Nobody can react to a post before it is approved. */
+async function findLivePost(id: string) {
+  const p = await findPost(id);
+  if (p.status !== 'approved') throw new HttpError(400, 'Bài viết chưa được duyệt');
+  return p;
+}
+
 export async function toggleLike(id: string, userId: string) {
-  const post = await findPost(id);
+  const post = await findLivePost(id);
   const liked = post.likes.some((l) => String(l) === userId);
   await Post.updateOne({ _id: id }, liked ? { $pull: { likes: userId } } : { $addToSet: { likes: userId } });
   return { liked: !liked, likes: post.likes.length + (liked ? -1 : 1) };
 }
 
 export async function addComment(id: string, userId: string, content: string) {
-  const post = await findPost(id);
+  const post = await findLivePost(id);
   post.comments.push({ author: userId, content } as never);
   await post.save();
   await post.populate('comments.author', authorFields);
@@ -73,6 +79,7 @@ export async function addComment(id: string, userId: string, content: string) {
 }
 
 export async function sharePost(id: string) {
+  await findLivePost(id);
   const post = await Post.findByIdAndUpdate(id, { $inc: { shares: 1 } }, { new: true });
   if (!post) throw new HttpError(404, 'Không tìm thấy bài viết');
   return { shares: post.shares };
