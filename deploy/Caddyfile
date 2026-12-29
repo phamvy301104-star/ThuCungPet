@@ -1,0 +1,25 @@
+# Thay ten-mien.vn bang ten mien that. Caddy tu cap va gia han HTTPS.
+# Cai dat: /etc/caddy/Caddyfile (hoac: caddy run --config Caddyfile)
+ten-mien.vn, www.ten-mien.vn {
+	encode zstd gzip
+
+	# API + anh/video da upload di qua Node (cong 5000)
+	handle /api/* {
+		reverse_proxy 127.0.0.1:5000
+	}
+	handle /uploads/* {
+		reverse_proxy 127.0.0.1:5000
+	}
+
+	# Frontend (SPA): file khong ton tai -> index.html
+	handle {
+		root * /var/www/dichvupet/frontend/dist
+		try_files {path} /index.html
+		file_server
+		header /assets/* Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	request_body {
+		max_size 45MB
+	}
+}
