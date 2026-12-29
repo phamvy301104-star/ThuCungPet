@@ -1,0 +1,10 @@
+node_modules/
+dist/
+backend/uploads/
+.env
+*.log
+.DS_Store
+backend/models/
+deploy/bin/
+deploy/.share-secret
+bao-cao/
