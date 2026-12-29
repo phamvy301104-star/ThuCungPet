@@ -184,3 +184,55 @@ test('without an AI key the assistant still quotes prices from the database', as
   assert.equal(r.status, 200);
   assert.match(r.body.reply, /Tắm: từ 150\.000đ/);
 });
+
+test('catalogue: search is literal, filters combine and prices sort', async () => {
+  await Product.insertMany([['Cát Sạch', 'grooming', 90_000, 'Zeo'], ['Cát (Gỗ)', 'grooming', 50_000, 'Zeo'], ['Bóng', 'toys', 20_000, 'Zeo']].map(([name, category, price, brand]) => ({ name, category, price, brand })));
+  const names = async (q: string) => (await call('GET', `/products?brand=Zeo&${q}`)).body.items.map((p: { name: string }) => p.name);
+  assert.deepEqual(await names(`q=${encodeURIComponent('cát')}&sort=priceAsc`), ['Cát (Gỗ)', 'Cát Sạch']);
+  assert.deepEqual(await names(`q=${encodeURIComponent('(gỗ)')}`), ['Cát (Gỗ)']);
+  assert.deepEqual(await names('maxPrice=50000&sort=priceDesc'), ['Cát (Gỗ)', 'Bóng']);
+});
+
+test('profile: people edit their contact details, not their role or points', async () => {
+  const u = await account('profile');
+  const r = await call('PATCH', '/auth/me', { phone: '0911111111', role: 'admin', points: 9999 }, u.token);
+  assert.deepEqual([r.status, r.body.phone, r.body.role], [200, '0911111111', 'user']);
+  assert.equal(await points(u), 0);
+});
+
+test('poll: one vote per person, which can be moved or withdrawn', async () => {
+  const p = await call('POST', '/posts', { content: 'Bình chọn', pollOptions: ['A', 'B'] }, admin.token);
+  const vote = async (option: number) => {
+    const r = await call('POST', `/posts/${p.body._id}/vote`, { option }, customer.token);
+    return r.body.poll.options.map((o: { votes: string[] }) => o.votes.length);
+  };
+  assert.deepEqual([await vote(0), await vote(1), await vote(1)], [[1, 0], [0, 1], [0, 0]]);
+});
+
+test('contact: anyone can write, staff read and close the request', async () => {
+  const c = { name: 'Khách', phone: '0900000000', subject: 'Hỏi giá', message: 'Tắm cho mèo giá bao nhiêu?' };
+  assert.equal((await call('POST', '/contact', c)).status, 201);
+  assert.equal((await call('POST', '/contact', { ...c, message: 'x' })).status, 400);
+  const [mine] = (await call('GET', '/contact', undefined, staff.token)).body;
+  assert.deepEqual([mine.message, mine.handled], [c.message, false]);
+  assert.equal((await call('PATCH', `/contact/${mine._id}/handled`, undefined, staff.token)).body.handled, true);
+});
+
+test('dashboard: totals follow the orders and leave out cancelled ones', async () => {
+  const totals = async () => {
+    const { orders, revenue } = (await call('GET', '/dashboard/overview', undefined, admin.token)).body;
+    return [orders.total, revenue.total];
+  };
+  const [n, money] = await totals();
+  const o = await call('POST', '/orders', order(await product(), 3), staff.token);
+  assert.deepEqual(await totals(), [n + 1, money + 300_000]);
+  await call('PATCH', `/orders/${o.body._id}/status`, { status: 'cancelled' }, staff.token);
+  assert.deepEqual(await totals(), [n, money]);
+});
+
+test('shop settings: a valid bank account reaches the checkout page', async () => {
+  const bank = { bankCode: 'VCB', bankName: 'Vietcombank', accountNo: '0123456789', accountName: 'DICHVUPET' };
+  assert.equal((await call('PUT', '/settings/bank', { bank: { ...bank, accountNo: '12ab' } }, admin.token)).status, 400);
+  assert.equal((await call('PUT', '/settings/bank', { bank }, admin.token)).status, 200);
+  assert.deepEqual((await call('GET', '/settings')).body.bank, bank);
+});
